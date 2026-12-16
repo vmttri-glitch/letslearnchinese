@@ -163,7 +163,7 @@ export default function StudentsTab() {
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <img 
-                      src={student.photoURL || 'https://via.placeholder.com/150'} 
+                      src={student.photoURL || '/avatar.svg'} 
                       alt="Avatar" 
                       className="h-12 w-12 rounded-full border border-orange-100 object-cover" 
                     />

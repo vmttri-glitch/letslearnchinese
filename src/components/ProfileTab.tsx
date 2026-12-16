@@ -77,7 +77,7 @@ export default function ProfileTab({ user, setUser }: { user: User, setUser: (u:
       {/* Top Profile Card */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-4">
-          <img src={user.photoURL || 'https://via.placeholder.com/150'} alt="Avatar" className="h-20 w-20 rounded-2xl border-2 border-orange-200 object-cover shadow-xs" />
+          <img src={user.photoURL || '/avatar.svg'} alt="Avatar" className="h-20 w-20 rounded-2xl border-2 border-orange-200 object-cover shadow-xs" />
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-2xl font-black text-stone-800">{user.displayName}</h2>
