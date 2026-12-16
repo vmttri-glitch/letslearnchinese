@@ -1,0 +1,70 @@
+{
+  "projectInfo": {
+    "description": "App for teacher Như Quỳnh and students to manage lessons, bookings, and vocabulary"
+  },
+  "auth": {
+    "providers": [
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "collections": {
+      "users": {
+        "description": "Stores user profiles for both teacher and students.",
+        "fields": {
+          "role": { "type": "string", "description": "'teacher' | 'student'" },
+          "email": { "type": "string", "description": "User email address" },
+          "displayName": { "type": "string", "description": "User full name" },
+          "photoURL": { "type": "string", "description": "User avatar URL" },
+          "hskLevel": { "type": "string", "description": "Optional: HSK level of the student" },
+          "lessonsCount": { "type": "number", "description": "Number of lessons attended" },
+          "evaluation": { "type": "string", "description": "Teacher's evaluation of the student" },
+          "createdAt": { "type": "timestamp" },
+          "updatedAt": { "type": "timestamp" }
+        },
+        "securityRules": {
+          "read": "isAuthenticated()",
+          "write": "isOwner(resource, request.auth.uid) || isTeacher(request.auth.uid)"
+        }
+      },
+      "bookings": {
+        "description": "Stores booking requests for class schedules.",
+        "fields": {
+          "studentId": { "type": "string", "description": "ID of the student making the booking" },
+          "studentName": { "type": "string", "description": "Name of the student" },
+          "date": { "type": "string", "description": "Date of the booking (YYYY-MM-DD)" },
+          "startTime": { "type": "string", "description": "Start time (HH:MM)" },
+          "endTime": { "type": "string", "description": "End time (HH:MM)" },
+          "status": { "type": "string", "description": "'pending' | 'approved' | 'rejected'" },
+          "createdAt": { "type": "timestamp" },
+          "updatedAt": { "type": "timestamp" }
+        },
+        "securityRules": {
+          "read": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'studentId') || isTeacher(request.auth.uid))",
+          "create": "isAuthenticated()",
+          "update": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'studentId') || isTeacher(request.auth.uid))",
+          "delete": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'studentId') || isTeacher(request.auth.uid))"
+        }
+      },
+      "words": {
+        "description": "Stores vocabulary learned by students.",
+        "fields": {
+          "userId": { "type": "string", "description": "ID of the student" },
+          "word": { "type": "string", "description": "The vocabulary word (Chinese character)" },
+          "pinyin": { "type": "string", "description": "Pinyin of the word" },
+          "meaning": { "type": "string", "description": "Meaning in Vietnamese" },
+          "example": { "type": "string", "description": "Example sentence" },
+          "teacherExample": { "type": "string", "description": "Optional: Example added by the teacher" },
+          "date": { "type": "string", "description": "Date added (YYYY-MM-DD)" },
+          "createdAt": { "type": "timestamp" }
+        },
+        "securityRules": {
+          "read": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'userId') || isTeacher(request.auth.uid))",
+          "create": "isAuthenticated()",
+          "update": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'userId') || isTeacher(request.auth.uid))",
+          "delete": "isAuthenticated() && (isOwner(resource, request.auth.uid, 'userId') || isTeacher(request.auth.uid))"
+        }
+      }
+    }
+  }
+}

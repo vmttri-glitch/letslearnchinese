@@ -1,0 +1,6 @@
+{
+  "name": "Lớp học tiếng Trung Như Quỳnh",
+  "description": "Nền tảng học tiếng Trung: quản lý lịch học, bài tập, từ vựng và luyện nói phản xạ với AI.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

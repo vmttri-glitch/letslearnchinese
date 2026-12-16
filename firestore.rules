@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isTeacher() {
+      return (request.auth.uid != null && 
+              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher') ||
+             request.auth.token.email == 'vmttri@gmail.com' ||
+             request.auth.token.email == 'nhuquynh4111302@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation functions
+    function isValidUser(data) {
+      return data.keys().hasAll(['role', 'email']) && 
+             (data.role == 'teacher' || data.role == 'student') &&
+             data.email is string;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['studentId', 'studentName', 'date', 'startTime', 'endTime', 'status']) &&
+             data.studentId is string &&
+             data.studentName is string &&
+             data.date is string &&
+             data.startTime is string &&
+             data.endTime is string &&
+             (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected');
+    }
+
+    function isValidWord(data) {
+      return data.keys().hasAll(['userId', 'word', 'pinyin', 'meaning']) &&
+             data.userId is string &&
+             data.word is string &&
+             data.pinyin is string &&
+             data.meaning is string;
+    }
+
+    function isValidExerciseSubmission(data) {
+      return data.keys().hasAll(['exerciseId', 'exerciseTitle', 'studentId', 'studentName', 'answers', 'status', 'submittedAt']) &&
+             data.studentId is string &&
+             (data.status == 'draft' || data.status == 'pending' || data.status == 'graded');
+    }
+
+    function isValidExercise(data) {
+      return data.keys().hasAll(['title', 'description', 'sections', 'createdAt']) &&
+             data.title is string &&
+             data.description is string &&
+             data.sections is list &&
+             data.createdAt is string;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isAuthenticated() && (isOwner(userId) || isTeacher()) && isValidUser(incoming());
+      allow delete: if isAuthenticated() && isTeacher();
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+      allow create: if isAuthenticated() && isOwner(incoming().studentId) && isValidBooking(incoming());
+      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher()) && isValidBooking(incoming());
+      allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+    }
+
+    match /words/{wordId} {
+      allow read: if isAuthenticated() && (isOwner(existing().userId) || isTeacher());
+      allow create: if isAuthenticated() && (isOwner(incoming().userId) || isTeacher()) && isValidWord(incoming());
+      allow update: if isAuthenticated() && (isOwner(existing().userId) || isTeacher()) && isValidWord(incoming());
+      allow delete: if isAuthenticated() && (isOwner(existing().userId) || isTeacher());
+    }
+
+    match /exercise_submissions/{submissionId} {
+      allow read: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+      allow create: if isAuthenticated() && (isOwner(incoming().studentId) || isTeacher()) && isValidExerciseSubmission(incoming());
+      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher()) && isValidExerciseSubmission(incoming());
+      allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+    }
+
+    match /exercises/{exerciseId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isTeacher() && isValidExercise(incoming());
+      allow update: if isAuthenticated() && isTeacher() && isValidExercise(incoming());
+      allow delete: if isAuthenticated() && isTeacher();
+    }
+
+    match /game_records/{recordId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isOwner(incoming().studentId) || isTeacher());
+      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+      allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+    }
+
+    match /teacher_busy_slots/{slotId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated() && isTeacher();
+    }
+  }
+}
