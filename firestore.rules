@@ -20,6 +20,11 @@ service cloud.firestore {
              request.auth.token.email == 'nhuquynh4111302@gmail.com';
     }
 
+    function isTeacherEmail() {
+      return request.auth.token.email == 'vmttri@gmail.com' ||
+             request.auth.token.email == 'nhuquynh4111302@gmail.com';
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -70,8 +75,12 @@ service cloud.firestore {
     // Rules
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(incoming());
-      allow update: if isAuthenticated() && (isOwner(userId) || isTeacher()) && isValidUser(incoming());
+      // Students can't make themselves teachers: only the teacher emails may hold/claim that role
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(incoming()) &&
+                       (incoming().role == 'student' || isTeacherEmail());
+      allow update: if isAuthenticated() && isValidUser(incoming()) &&
+                       (isTeacher() ||
+                        (isOwner(userId) && (incoming().role == existing().role || isTeacherEmail())));
       allow delete: if isAuthenticated() && isTeacher();
     }
 

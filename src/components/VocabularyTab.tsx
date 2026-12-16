@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { User, Word } from '../types';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import { collection, query, where, getDocs, addDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { Camera, Plus, Trash2, Edit2, Loader2 } from 'lucide-react';
 
@@ -109,14 +109,19 @@ export default function VocabularyTab({ user }: { user: User }) {
     formData.append('image', file);
 
     try {
+      const idToken = await auth.currentUser?.getIdToken();
       const response = await fetch('/api/scan-word', {
         method: 'POST',
+        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
         body: formData,
       });
 
-      if (!response.ok) throw new Error('Scan failed');
-      const data = await response.json();
-      
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || 'Scan failed');
+      if (!Array.isArray(data.words) || data.words.length === 0) {
+        throw new Error('Không tìm thấy từ vựng tiếng Trung nào trong ảnh.');
+      }
+
       for (const item of data.words) {
         const newWord: Omit<Word, 'id'> = {
           userId: user.id,
@@ -131,11 +136,12 @@ export default function VocabularyTab({ user }: { user: User }) {
       }
       
       fetchWords();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert("Không thể quét ảnh, vui lòng thử lại.");
+      alert(`Không thể quét ảnh, vui lòng thử lại.${error?.message && error.message !== 'Scan failed' ? `\n(${error.message})` : ''}`);
+    } finally {
+      setScanning(false);
     }
-    setScanning(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
