@@ -12,4 +12,4 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: GEMINI_API_KEY
-        sync: false # paste your key in the Render dashboard (needed for "scan vocabulary from photo")
+        sync: false # paste your key in the Render dashboard (needed for every AI feature)
