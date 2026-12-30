@@ -1,6 +1,15 @@
 # Lớp học tiếng Trung Như Quỳnh
 
-Chinese learning platform: lesson booking, homework exercises, personal vocabulary (with photo scan via Gemini), HSK 1–6 vocabulary games, and AI speaking practice.
+A Chinese learning app where every learner has a Peking-opera character whose stats come from what they really know.
+
+- **Google sign-in** and an entry test (HSK 1–6) that sets the first stats
+- **Character sheet**: level, XP, six skills, forgotten words; classmates can view it
+- **Lessons**: upload today's slides (PDF, PPTX, photo, text), AI pulls out words and grammar, you confirm them
+- **Daily test**: AI writes it from what you learned; remembered words move up, forgotten ones show on the sheet
+- **Games** by HSK level: matching, word chain, sentence order, listening, picture quiz, speed quiz, leaderboards, chat
+- **Arena**: fight six bosses or another learner live
+- **Homework**: teachers assign (AI can draft), AI grades, the teacher approves before the learner sees the score
+- **Speaking** practice with AI, and the class schedule
 
 ## Run locally
 
@@ -10,7 +19,19 @@ cp .env.example .env   # add your GEMINI_API_KEY
 npm run dev            # http://localhost:3000
 ```
 
+This talks to the live Firebase project. To use throwaway data instead, start the emulators in a second terminal:
+
+```bash
+npx firebase-tools emulators:start --project polar-pixel-77c1c   # needs Java
+VITE_EMULATOR=1 npm run dev
+```
+
 Checks: `npm run lint` (type check) and `npm run build`.
+
+## Teachers
+
+The main teachers are listed by email in **both** `src/data/teachers.ts` and `firestore.rules`; keep the two lists the same.
+They can give or remove teacher rights for anyone else on the **Lớp học** page.
 
 ## Deploy (Render)
 
@@ -23,7 +44,8 @@ The repo includes `render.yaml`, so Render can create the service automatically:
 
 Every push to `main` redeploys automatically.
 
-## Firestore rules
+## Firestore rules (required)
 
-`firestore.rules` is not deployed by Render. After changing it, publish it in
-**Firebase Console → Firestore Database → Rules** (or `firebase deploy --only firestore:rules`).
+Render does not deploy `firestore.rules`. Publish the file in **Firebase Console → Firestore Database → Rules**
+(or `npx firebase-tools deploy --only firestore:rules`) at the same time as the matching app version.
+Without the current rules the app cannot save profiles and shows "Kho dữ liệu chưa mở cửa".

@@ -12,17 +12,16 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
 
-    function isTeacher() {
-      return (request.auth.uid != null && 
-              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher') ||
-             request.auth.token.email == 'vmttri@gmail.com' ||
-             request.auth.token.email == 'nhuquynh4111302@gmail.com';
+    function isTeacherEmail() {
+      return request.auth.token.email_verified == true &&
+             (request.auth.token.email == 'vmttri@gmail.com' ||
+              request.auth.token.email == 'nhuquynh4111302@gmail.com');
     }
 
-    function isTeacherEmail() {
-      return request.auth.token.email == 'vmttri@gmail.com' ||
-             request.auth.token.email == 'nhuquynh4111302@gmail.com';
+    function isTeacher() {
+      return isTeacherEmail() ||
+             (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher');
     }
 
     function incoming() {
@@ -72,22 +71,76 @@ service cloud.firestore {
              data.createdAt is string;
     }
 
+    function skillsOk(k) {
+      return k.vocab <= 5999 && k.grammar <= 5999 && k.listening <= 5999 &&
+             k.speaking <= 5999 && k.reading <= 5999 && k.writing <= 5999;
+    }
+
+    function isValidProfile(data) {
+      return data.displayName is string && data.displayName.size() <= 60 &&
+             data.xp is int && data.xp >= 0 &&
+             data.forgotten is list && data.forgotten.size() <= 40 &&
+             skillsOk(data.skills) &&
+             !('email' in data) &&
+             (data.role == 'student' || data.role == 'teacher');
+    }
+
+    function changed() {
+      return incoming().diff(existing()).affectedKeys();
+    }
+
     // Rules
+
+    // Private account data (holds the email address): only the owner and teachers
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAuthenticated() && (isOwner(userId) || isTeacher());
       // Students can't make themselves teachers: only the teacher emails may hold/claim that role
       allow create: if isAuthenticated() && isOwner(userId) && isValidUser(incoming()) &&
                        (incoming().role == 'student' || isTeacherEmail());
       allow update: if isAuthenticated() && isValidUser(incoming()) &&
                        (isTeacher() ||
-                        (isOwner(userId) && (incoming().role == existing().role || isTeacherEmail())));
+                        (isOwner(userId) && incoming().role == existing().role));
       allow delete: if isAuthenticated() && isTeacher();
+    }
+
+    // Public character sheets: everyone in the class can look, only the owner (or a teacher) can change
+    match /profiles/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidProfile(incoming()) &&
+                       incoming().xp == 0 && incoming().arena.rating == 1000 &&
+                       (incoming().role == 'student' || isTeacher());
+      allow update: if isAuthenticated() && isValidProfile(incoming()) &&
+                       (isTeacher() ||
+                        (isOwner(userId) &&
+                         incoming().role == existing().role &&
+                         incoming().xp >= existing().xp && incoming().xp - existing().xp <= 1000 &&
+                         incoming().arena.rating - existing().arena.rating <= 40));
+      allow delete: if isAuthenticated() && isTeacher();
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if isAuthenticated() && (isOwner(existing().userId) || isTeacher());
+      allow create: if isAuthenticated() && isOwner(incoming().userId);
+      allow update, delete: if isAuthenticated() && isOwner(existing().userId);
+    }
+
+    match /daily_tests/{testId} {
+      // resource is null before today's test exists; the id starts with the owner's uid
+      allow get: if isAuthenticated() && (testId.matches(request.auth.uid + '_.*') || isTeacher());
+      allow list: if isAuthenticated() && (isOwner(existing().userId) || isTeacher());
+      allow create, update: if isAuthenticated() && isOwner(incoming().userId) &&
+                               testId.matches(request.auth.uid + '_.*');
     }
 
     match /bookings/{bookingId} {
       allow read: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
-      allow create: if isAuthenticated() && isOwner(incoming().studentId) && isValidBooking(incoming());
-      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher()) && isValidBooking(incoming());
+      allow create: if isAuthenticated() && isValidBooking(incoming()) &&
+                       (isTeacher() || (isOwner(incoming().studentId) && incoming().status == 'pending'));
+      // A student may move or cancel a request, but only a teacher approves it
+      allow update: if isAuthenticated() && isValidBooking(incoming()) &&
+                       (isTeacher() ||
+                        (isOwner(existing().studentId) && isOwner(incoming().studentId) &&
+                         (incoming().status == 'pending' || incoming().status == existing().status)));
       allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
     }
 
@@ -98,11 +151,18 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && (isOwner(existing().userId) || isTeacher());
     }
 
+    // Students write answers and the provisional AI grade; the official score only ever comes from a teacher
     match /exercise_submissions/{submissionId} {
       allow read: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
-      allow create: if isAuthenticated() && (isOwner(incoming().studentId) || isTeacher()) && isValidExerciseSubmission(incoming());
-      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher()) && isValidExerciseSubmission(incoming());
-      allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+      allow create: if isAuthenticated() && isValidExerciseSubmission(incoming()) &&
+                       (isTeacher() ||
+                        (isOwner(incoming().studentId) && incoming().status != 'graded' &&
+                         !incoming().keys().hasAny(['score', 'feedback', 'corrections', 'gradedAt'])));
+      allow update: if isAuthenticated() && isValidExerciseSubmission(incoming()) &&
+                       (isTeacher() ||
+                        (isOwner(existing().studentId) && existing().status != 'graded' && incoming().status != 'graded' &&
+                         changed().hasOnly(['answers', 'status', 'submittedAt', 'aiGrade', 'exerciseTitle', 'studentName'])));
+      allow delete: if isAuthenticated() && (isTeacher() || (isOwner(existing().studentId) && existing().status == 'draft'));
     }
 
     match /exercises/{exerciseId} {
@@ -114,9 +174,37 @@ service cloud.firestore {
 
     match /game_records/{recordId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (isOwner(incoming().studentId) || isTeacher());
-      allow update: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
-      allow delete: if isAuthenticated() && (isOwner(existing().studentId) || isTeacher());
+      allow create: if isAuthenticated() && isOwner(incoming().studentId) &&
+                       incoming().score is number && incoming().score >= 0 && incoming().score <= 5000 &&
+                       incoming().playedAt is string;
+      allow update, delete: if isAuthenticated() && isTeacher();
+    }
+
+    // Arena duels: each fighter may only ever write their own half of the match
+    match /matches/{matchId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(incoming().host.uid) &&
+                       incoming().guest == null && incoming().status == 'waiting';
+      allow update: if isAuthenticated() && (
+        // take the empty seat
+        (existing().status == 'waiting' && existing().guest == null &&
+         existing().host.uid != request.auth.uid && isOwner(incoming().guest.uid) &&
+         incoming().status == 'playing' && changed().hasOnly(['guest', 'status'])) ||
+        // host plays, or closes a room nobody joined
+        (isOwner(existing().host.uid) && isOwner(incoming().host.uid) &&
+         (changed().hasOnly(['host']) ||
+          (existing().status == 'waiting' && incoming().status == 'cancelled' && changed().hasOnly(['status'])))) ||
+        // guest plays
+        (existing().guest != null && isOwner(existing().guest.uid) && isOwner(incoming().guest.uid) &&
+         changed().hasOnly(['guest'])));
+      allow delete: if isAuthenticated() && isTeacher();
+    }
+
+    match /lobby_messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(incoming().uid) &&
+                       incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 200;
+      allow delete: if isAuthenticated() && (isOwner(existing().uid) || isTeacher());
     }
 
     match /teacher_busy_slots/{slotId} {
