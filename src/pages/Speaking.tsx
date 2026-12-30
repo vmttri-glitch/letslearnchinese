@@ -86,8 +86,10 @@ function Talk({ scene, band, onExit }: { scene: Scene; band: number; onExit: () 
       speak(r.reply.zh);
       // Typing trains writing, only real speech trains speaking
       if (r.heard) award({ xp: 6, band, skills: audio ? { speaking: Math.max(2, Math.round(r.score / 9)), listening: 2 } : { writing: 3 } }).catch(console.error);
-    } catch (e) {
-      if (alive.current) setError(errorText(e));
+    } catch (e: any) {
+      if (!alive.current) return;
+      if (e?.reason === 'type_instead') setTyping(true);
+      setError(errorText(e));
     } finally {
       if (alive.current) setState('idle');
     }

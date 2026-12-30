@@ -13,7 +13,7 @@ const decode = (s: string) =>
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, '&');
 
-/** Gemini can't open .pptx, so pull out the slide text and the largest pictures ourselves. */
+/** The AI services can't open .pptx, so pull out the slide text and the largest pictures ourselves. */
 export function readPptx(file: Uint8Array): { text: string; images: { data: string; mimeType: string }[] } {
   let budget = 40 * 1024 * 1024; // stop a zip bomb from filling memory
   const parts = unzipSync(file, {

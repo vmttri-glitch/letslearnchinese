@@ -5,7 +5,7 @@ import multer from 'multer';
 import { initializeApp as initAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import firebaseConfig from './firebase-applet-config.json';
-import { aiReady, arr, dailyQuestions, draftExercise, gradeHomework, readLesson, speakTurn, str, UserError } from './server/ai';
+import { aiStatus, arr, dailyQuestions, draftExercise, gradeHomework, readLesson, speakTurn, str, UserError } from './server/ai';
 import { readPptx } from './server/slides';
 
 const app = express();
@@ -16,7 +16,7 @@ app.set('trust proxy', 1);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024, files: 1 } });
 
 // Firebase Admin only verifies sign-in tokens here (project id is enough, no service account),
-// so strangers can't use up the Gemini quota.
+// so strangers can't use up the AI quota.
 const adminApp = initAdminApp({ projectId: firebaseConfig.projectId });
 
 type Handler = (req: express.Request, res: express.Response) => Promise<unknown>;
@@ -50,7 +50,7 @@ const band = (v: unknown) => Math.min(6, Math.max(1, Math.round(Number(v)) || 1)
 
 app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, ai: aiReady });
+  res.json({ ok: true, ai: aiStatus });
 });
 
 app.post('/api/lesson', upload.single('file'), ai(async (req) => {
@@ -131,7 +131,7 @@ app.use('/api', (_req, res) => {
 
 // Turn every failure into a short JSON message instead of an HTML stack trace
 const onError: express.ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof UserError) return void res.status(err.status).json({ error: err.message });
+  if (err instanceof UserError) return void res.status(err.status).json({ error: err.message, reason: err.reason });
   if (err?.code === 'LIMIT_FILE_SIZE') return void res.status(413).json({ error: 'Tệp quá lớn (tối đa 12 MB).' });
   console.error('Request error:', err);
   res.status(err?.status || 500).json({ error: 'Máy chủ gặp lỗi. Vui lòng thử lại.' });
@@ -151,7 +151,7 @@ async function start() {
     const { createServer } = await import('vite');
     app.use((await createServer({ server: { middlewareMode: true }, appType: 'spa' })).middlewares);
   }
-  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://0.0.0.0:${PORT} (AI ${aiReady ? 'on' : 'off'})`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://0.0.0.0:${PORT} (Gemini ${aiStatus.gemini ? 'on' : 'off'}, Claude ${aiStatus.claude ? 'on' : 'off'})`));
 }
 
 start().catch((e) => {

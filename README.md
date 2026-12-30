@@ -15,7 +15,7 @@ A Chinese learning app where every learner has a Peking-opera character whose st
 
 ```bash
 npm install
-cp .env.example .env   # add your GEMINI_API_KEY
+cp .env.example .env   # add a Gemini or Claude key
 npm run dev            # http://localhost:3000
 ```
 
@@ -28,6 +28,13 @@ VITE_EMULATOR=1 npm run dev
 
 Checks: `npm run lint` (type check) and `npm run build`.
 
+## AI services
+
+Requests go to Gemini first and to Claude if Gemini is not set up, fails or runs out of quota.
+Claude has no audio input, so spoken answers need Gemini; without it, learners type instead.
+Claude is billed per request: the app stops at `CLAUDE_DAILY_LIMIT` requests a day (100 by default, counted since the
+server last started), so also set a spend limit in the Claude Console. `/api/health` shows which services are on.
+
 ## Teachers
 
 The main teachers are listed by email in **both** `src/data/teachers.ts` and `firestore.rules`; keep the two lists the same.
@@ -38,7 +45,7 @@ They can give or remove teacher rights for anyone else under **Lớp học → H
 The repo includes `render.yaml`, so Render can create the service automatically:
 
 1. In Render, choose **New → Blueprint** and pick this repository.
-2. Paste your `GEMINI_API_KEY` when asked, then **Apply**.
+2. Paste `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` or both, then deploy. Keys can be changed later under **Environment**.
 3. When it's live, add the Render domain (e.g. `letslearnchinese.onrender.com`) in
    **Firebase Console → Authentication → Settings → Authorized domains**, otherwise Google sign-in is refused.
 
