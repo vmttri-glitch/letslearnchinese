@@ -1,4 +1,4 @@
-# Lớp học tiếng Trung Như Quỳnh
+# App học tiếng Trung
 
 A Chinese learning app where every learner has a Peking-opera character whose stats come from what they really know.
 

@@ -1,6 +1,6 @@
 {
   "projectInfo": {
-    "description": "App for teacher Như Quỳnh and students to manage lessons, bookings, and vocabulary"
+    "description": "App for teachers and students to manage lessons, bookings, and vocabulary"
   },
   "auth": {
     "providers": [
