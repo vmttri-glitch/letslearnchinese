@@ -22,7 +22,7 @@ npm run dev            # http://localhost:3000
 This talks to the live Firebase project. To use throwaway data instead, start the emulators in a second terminal:
 
 ```bash
-npx firebase-tools emulators:start --project polar-pixel-77c1c   # needs Java
+npx firebase-tools emulators:start --project polar-pixel-77c1c   # needs Java 25 or newer
 VITE_EMULATOR=1 npm run dev
 ```
 
@@ -44,8 +44,14 @@ The repo includes `render.yaml`, so Render can create the service automatically:
 
 Every push to `main` redeploys automatically.
 
-## Firestore rules (required)
+## Firestore database and rules
 
-Render does not deploy `firestore.rules`. Publish the file in **Firebase Console → Firestore Database → Rules**
-(or `npx firebase-tools deploy --only firestore:rules`) at the same time as the matching app version.
+The class data is in the database `ai-studio-e89d6f0f-ad04-4930-b3d1-6c109147618b` (Enterprise edition, Native mode);
+the project has no `(default)` one. The id is set in `firebase-applet-config.json` (used by the app) and in
+`firebase.json` (used by the Firebase CLI).
+
+Render does not deploy `firestore.rules`. After changing the file, choose that database in
+**Firebase Console → Firestore**, open **Security**, paste the file and publish it
+(or run `npx firebase-tools deploy --only firestore:rules`).
 Without the current rules the app cannot save profiles and shows "Kho dữ liệu chưa mở cửa".
+Editing the old app in AI Studio can overwrite these rules; publish them again if that happens.

@@ -27,7 +27,7 @@ function Blocked({ kind }: { kind: 'rules' | 'network' }) {
         <h1 className="poster text-2xl">{kind === 'rules' ? 'Kho dữ liệu chưa mở cửa' : 'Không tải được dữ liệu'}</h1>
         <p className="muted mt-3">
           {kind === 'rules'
-            ? 'Tài khoản đã đăng nhập, nhưng Firestore từ chối truy cập. Quản trị viên cần dán nội dung tệp firestore.rules vào Firebase Console, mục Firestore Database, thẻ Rules, rồi bấm Publish.'
+            ? 'Tài khoản đã đăng nhập, nhưng Firestore từ chối truy cập. Quản trị viên cần chọn đúng cơ sở dữ liệu của lớp trong Firebase Console, mở thẻ Security, dán nội dung tệp firestore.rules rồi bấm Publish.'
             : 'Hãy kiểm tra kết nối mạng rồi tải lại trang.'}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
