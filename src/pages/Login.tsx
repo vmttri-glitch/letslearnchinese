@@ -60,7 +60,7 @@ export default function Login() {
     <main className="stage flex min-h-screen flex-col">
       <div className="mx-auto grid w-full max-w-[88rem] flex-1 items-center gap-6 px-6 pt-10 lg:grid-cols-[1fr_1.35fr] lg:gap-6 lg:px-12">
         <div className="relative z-10">
-          <p className="font-semibold text-aqua">Lớp học tiếng Trung Như Quỳnh</p>
+          <p className="font-semibold text-aqua">App học tiếng Trung</p>
           <h1 className="poster mt-3 text-[2.1rem] sm:text-5xl xl:text-6xl">Vào vai.<br />Lên cấp.<br /><span className="whitespace-nowrap">Nói tiếng Trung.</span></h1>
           <p className="muted mt-5 max-w-md text-lg">Tạo một nhân vật kinh kịch của riêng bạn. Mỗi từ nhớ được, mỗi trận thắng đều làm nhân vật mạnh lên.</p>
           <button onClick={login} disabled={busy} className="btn mt-8 min-h-14 bg-white px-6 text-base text-ink hover:bg-[#e4eeec]">

@@ -15,7 +15,7 @@ async function call<T>(path: string, body: FormData | object): Promise<T> {
     throw new Error('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.');
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new Error(data?.error || 'Máy chủ chưa phản hồi. Vui lòng thử lại.');
+  if (!res.ok || !data) throw Object.assign(new Error(data?.error || 'Máy chủ chưa phản hồi. Vui lòng thử lại.'), { reason: data?.reason as string | undefined });
   return data;
 }
 
