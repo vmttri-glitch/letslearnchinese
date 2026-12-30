@@ -12,4 +12,6 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: GEMINI_API_KEY
-        sync: false # paste your key in the Render dashboard (needed for every AI feature)
+        sync: false # paste in the Render dashboard; the AI features need this or the Claude key
+      - key: ANTHROPIC_API_KEY
+        sync: false # Claude key, optional when a Gemini key is set
