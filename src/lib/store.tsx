@@ -100,14 +100,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         if (mine !== run) return;
         setUser({ ...data, id: fb.uid });
-        stopProfile = onSnapshot(
-          doc(db, 'profiles', fb.uid),
-          (p) => {
-            setProfile(p.exists() ? { ...(p.data() as Profile), skills: { ...EMPTY_SKILLS, ...p.data().skills }, id: fb.uid } : null);
-            setLoading(false);
-          },
-          fail,
-        );
+        const mineRef = doc(db, 'profiles', fb.uid);
+        let had = false;
+        let tries = 0;
+        const watch = () => {
+          stopProfile = onSnapshot(
+            mineRef,
+            (p) => {
+              // Right after the first save a listener can briefly report "no profile" and stay that
+              // way, which would send the learner back to step one. Keep what we have and look
+              // again a few times; a profile that is really gone is still gone after that.
+              if (!p.exists() && had && tries < 4) {
+                tries++;
+                stopProfile();
+                const again = setTimeout(watch, 1500);
+                stopProfile = () => clearTimeout(again);
+                return;
+              }
+              tries = 0;
+              had = p.exists();
+              setProfile(p.exists() ? { ...(p.data() as Profile), skills: { ...EMPTY_SKILLS, ...p.data().skills }, id: fb.uid } : null);
+              setLoading(false);
+            },
+            fail,
+          );
+        };
+        watch();
       } catch (e) {
         if (mine === run) fail(e);
       }

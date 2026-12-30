@@ -64,7 +64,7 @@ export default function Classroom() {
   const teachers = list.filter((m) => m.user.role === 'teacher');
   return (
     <>
-      <PageHead title="Lớp học">{students.length} học viên, {teachers.length} giáo viên. Bấm vào tên để xem hồ sơ nhân vật.</PageHead>
+      <PageHead title="Học viên">{students.length} học viên, {teachers.length} giáo viên. Bấm vào tên để xem hồ sơ nhân vật.</PageHead>
       {students.length === 0 && <Empty title="Chưa có học viên">Gửi đường dẫn trang này cho lớp. Ai đăng nhập bằng Google sẽ hiện ở đây.</Empty>}
       <ul className="grid gap-3 lg:grid-cols-2">
         {students.map((m) => {

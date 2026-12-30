@@ -31,7 +31,7 @@ Checks: `npm run lint` (type check) and `npm run build`.
 ## Teachers
 
 The main teachers are listed by email in **both** `src/data/teachers.ts` and `firestore.rules`; keep the two lists the same.
-They can give or remove teacher rights for anyone else on the **Lớp học** page.
+They can give or remove teacher rights for anyone else under **Lớp học → Học viên**.
 
 ## Deploy (Render)
 

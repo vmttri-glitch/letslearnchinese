@@ -150,7 +150,7 @@ const PICTURE_DICTIONARY: Record<string, { emoji: string; category: string; labe
 const DATA = hskRawData as Record<string, HSKWord[]>;
 const cache = new Map<string, HSKWord[]>();
 
-/** Words of one HSK level. Annotations such as "得（助动词）" are removed so the text can be compared and spoken. */
+/** Words of one HSK level. The ids in the file repeat across levels, so they are replaced. Annotations such as "得（助动词）" are removed so the text can be compared and spoken. */
 export function wordsOf(band: number): HSKWord[] {
   const key = `HSK${Math.min(6, Math.max(1, band))}`;
   if (!cache.has(key)) {
@@ -158,14 +158,18 @@ export function wordsOf(band: number): HSKWord[] {
     cache.set(
       key,
       DATA[key]
-        .map((w) => ({ ...w, word: w.word.replace(/[（(].*?[）)]/g, '').trim(), level: key, emoji: PICTURE_DICTIONARY[w.word]?.emoji }))
+        .map((w, i) => ({ ...w, id: `${key}_${i}`, word: w.word.replace(/[（(].*?[）)]/g, '').trim(), level: key, emoji: PICTURE_DICTIONARY[w.word]?.emoji }))
         .filter((w) => w.word && !seen.has(w.word) && seen.add(w.word)),
     );
   }
   return cache.get(key)!;
 }
 
-export const wordsUpTo = (band: number) => Array.from({ length: band }, (_, i) => wordsOf(i + 1)).flat();
+/** All words up to a level; a word listed in several levels counts at its lowest one. */
+export function wordsUpTo(band: number): HSKWord[] {
+  const seen = new Set<string>();
+  return Array.from({ length: band }, (_, i) => wordsOf(i + 1)).flat().filter((w) => !seen.has(w.word) && seen.add(w.word));
+}
 
 // The closest emoji shows something else (a chair for 桌子, a dumpling for 包子)
 const NOT_PICTURABLE = new Set(['桌子', '包子', '鱼肉']);
@@ -178,6 +182,6 @@ export function pictureWords(band: number): HSKWord[] {
 
 let index: Map<string, HSKWord> | null = null;
 export function findWord(text: string): HSKWord | undefined {
-  index ??= new Map(wordsUpTo(6).reverse().map((w) => [w.word, w]));
+  index ??= new Map(wordsUpTo(6).map((w) => [w.word, w]));
   return index.get(text);
 }
