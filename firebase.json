@@ -1,9 +1,22 @@
 {
-  "firestore": { "rules": "firestore.rules" },
+  "firestore": {
+    "database": "ai-studio-e89d6f0f-ad04-4930-b3d1-6c109147618b",
+    "edition": "enterprise",
+    "location": "asia-southeast1",
+    "rules": "firestore.rules"
+  },
   "emulators": {
-    "auth": { "host": "127.0.0.1", "port": 9099 },
-    "firestore": { "host": "127.0.0.1", "port": 8085 },
-    "ui": { "enabled": false },
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    },
     "singleProjectMode": true
   }
 }
